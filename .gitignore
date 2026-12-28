@@ -1,8 +1,10 @@
-# data and model artifacts are downloaded or generated, never committed
-data/
-artifacts/
-build/
-state/
+# data and model artifacts are downloaded or generated, never committed.
+# The leading slash means "only at the top of the repository": without it, "data/"
+# would also hide the Python package python/encore_py/data and the test files in python/tests/data.
+/data/
+/artifacts/
+/build/
+/state/
 
 # Python
 .venv/
