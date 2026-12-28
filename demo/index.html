@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore replay viewer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <h1>Encore</h1>
+  <p class="lede">A music recommender, checked by replaying a day of listening through it. Before each play,
+    the service was asked for ten tracks. Press play to watch whether the track the listener chose next was among them.</p>
+  <p class="dataset" id="dataset"></p>
+</header>
+
+<main>
+<section class="replay" aria-labelledby="replay-title">
+  <h2 id="replay-title" class="visually-hidden">Replay</h2>
+  <div class="transport" role="group" aria-label="Replay controls">
+    <button id="play" type="button" class="primary">Play</button>
+    <button id="step" type="button">Next play</button>
+    <label>Listener <select id="listener"></select></label>
+    <label>Speed <input id="speed" type="range" min="1" max="20" value="4" aria-describedby="speed-value">
+      <span id="speed-value" class="number"></span></label>
+    <fieldset class="order">
+      <legend>Order shown</legend>
+      <label><input type="radio" name="order" value="retrieval"> Retrieval alone</label>
+      <label><input type="radio" name="order" value="ranked" checked> Retrieval and ranker</label>
+    </fieldset>
+  </div>
+
+  <div class="stage">
+    <div class="timeline-panel">
+      <h3>This listener's day</h3>
+      <p class="hint" id="strip-hint"></p>
+      <div id="strip" class="strip" role="list" aria-label="Plays in order"></div>
+      <div class="now" aria-live="polite">
+        <p id="now-line" class="now-line"></p>
+        <ol id="now-list" class="recommended"></ol>
+      </div>
+    </div>
+    <div class="metrics-panel">
+      <h3>Score so far, this listener</h3>
+      <p class="hint">Both orders are scored on the same plays, up to the one shown.</p>
+      <div id="metric-hit" class="chart"></div>
+      <div id="metric-ndcg" class="chart"></div>
+      <div id="metric-legend" class="legend"></div>
+    </div>
+  </div>
+</section>
+
+<section class="evidence" aria-label="Measurements">
+  <article>
+    <h3>All listeners</h3>
+    <p class="hint">The full test day, every listener, not only the few replayed above.</p>
+    <div id="overall"></div>
+  </article>
+  <article>
+    <h3>Latency under load</h3>
+    <p class="hint" id="latency-hint"></p>
+    <div id="latency"></div>
+  </article>
+  <article>
+    <h3>The index against hnswlib</h3>
+    <p class="hint">Up and to the left is better: more of the true top ten found, in less time.</p>
+    <div id="index"></div>
+  </article>
+  <article>
+    <h3>Organic plays against recommended ones</h3>
+    <p class="hint">The same lists, scored on plays listeners chose themselves and on plays an earlier
+      recommender suggested. A gap between the two is feedback bias.</p>
+    <div id="bias"></div>
+  </article>
+</section>
+</main>
+
+<footer>
+  <p>Listeners and tracks are anonymous numbers. Data: <a href="https://huggingface.co/datasets/yandex/yambda">Yambda</a>,
+    published by Yandex for research. Every figure on this page was written by the project's own reports.</p>
+</footer>
+
+<div id="tip" class="tip" role="status" hidden></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

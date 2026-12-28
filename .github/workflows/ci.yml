@@ -1,0 +1,65 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e "python[dev,train,rank]"
+      - run: pytest python
+      - run: bash scripts/bias-synthetic.sh
+      - run: node demo/test.js
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B -f java/pom.xml verify
+  replay:
+    # Python trains and exports a tiny model; the Java replay must match its metrics.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e "python[dev,train]"
+      - run: mvn -B -q -f java/pom.xml package -DskipTests
+      - run: bash scripts/replay-synthetic.sh
+  ranker:
+    # Java logs features, Python trains the ranker on them, and the Java scorer must match LightGBM.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e "python[dev,train,rank]"
+      - run: mvn -B -q -f java/pom.xml package -DskipTests
+      - run: bash scripts/ranker-synthetic.sh
+      # A short load test through the engine: the open-loop driver, the stage events and the report.
+      - run: >
+          java --add-modules jdk.incubator.vector -cp java/encore-bench/target/benchmarks.jar
+          dev.encore.bench.LoadTest --mode engine --events build/synthetic-ranker/events.bin
+          --artifacts build/synthetic-ranker/holdout --ranker build/synthetic-ranker/holdout/ranker.bin
+          --rates 50 --seconds 3 --warmup-seconds 2

@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.venv
+build
+data
+artifacts
+state
+**/target
+**/__pycache__
+**/*.egg-info
