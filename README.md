@@ -9,13 +9,37 @@ hand-written HNSW index finds 500 candidate tracks, and gradient-boosted trees
 re-order them. The whole path is then fed a day of real listening, event by event,
 on a simulated clock, and must reproduce the offline numbers.
 
+**Live demo:** https://srajald.github.io/Encore/ replays real listeners' test day, play by play.
+
+## Results
+
+Measured on [Yambda-50M](https://huggingface.co/datasets/yandex/yambda): 47.8 million
+events, 9,208 listeners, 629,298 tracks, with the benchmark's own split and metrics.
+
+| | NDCG@10 |
+| --- | --- |
+| Most popular | 0.0172 |
+| ItemKNN | 0.0721 |
+| Encore, retrieval alone | 0.0291 |
+| Encore, retrieval and ranker | **0.1007** |
+
+- The Java replay of all 47.8 million events matches Python on 14 metrics to four decimals, and two replays return identical lists for all 166,903 requests.
+- Java's ranker scores equal LightGBM's exactly on 20,000 logged candidates.
+- The engine answers in 7.3 ms at the median and 20.6 ms at p99 at 400 requests a second on 4 cores, measured open-loop.
+- The system is five times more accurate on plays listeners chose themselves (0.126) than on plays that came from recommendations (0.024).
+
+The retrieval model was trained for 8,000 steps and is weaker than the published
+SASRec; the ranker carries the result. [docs/results.md](docs/results.md) has every
+number, the weak points included, and
+[notebooks/encore-kaggle.ipynb](notebooks/encore-kaggle.ipynb) reproduces them.
+
 ## What is checked
 
 Each of these is a test that fails the build, not a claim:
 
 | Check | How |
 | --- | --- |
-| The service scores what the notebook scores | The Java replay's metrics must match Python's within 1% (on generated data they match to ten decimals) |
+| The service scores what the notebook scores | The Java replay's metrics must match Python's within 1% (on Yambda-50M they match to four decimals; on generated data, to ten) |
 | Same input, same output | Two replays must return identical lists; two feature logs must be identical byte for byte |
 | No feature sees the future | The feature store refuses any read past the clock; a Python audit recomputes logged features from older events only |
 | The ranker in Java is the ranker that was trained | Java's tree scores must equal LightGBM's exactly on 20,000 logged candidates |
@@ -43,7 +67,7 @@ bash scripts/quickstart.sh                         # trains, checks, then serves
 ```
 
 Neither needs the dataset or a GPU. The replay viewer is a static page: open
-`demo/index.html`, or see it published from the `demo` folder by the Pages workflow.
+`demo/index.html`, or see it [published](https://srajald.github.io/Encore/).
 
 ## Layout
 
@@ -53,6 +77,7 @@ java/       serving code: index, event log, feature store, engine, ranker, repla
 demo/       the replay viewer: a static page and the figures it shows
 scripts/    end-to-end runs on generated data
 docs/       design notes, results, reports and file formats
+notebooks/  the Kaggle notebook that produced the results
 data/       dataset and event file (not committed)
 artifacts/  trained models, ONNX encoder, track vectors, feature log (not committed)
 ```
@@ -319,7 +344,8 @@ that it shows the full-day results, latency under load, the index against hnswli
 the organic-against-recommended comparison.
 
 The page reads one file, `demo/data.js`. The copy in the repository was made from
-generated data and says so at the top of the page. To rebuild it:
+Yambda-50M by the notebook, and the page names its dataset at the top. To rebuild it
+from generated data instead:
 
 ```bash
 bash scripts/demo-synthetic.sh      # generated data again; about ten minutes on a laptop
@@ -359,3 +385,9 @@ in the repository.
 
 [Yambda](https://huggingface.co/datasets/yandex/yambda) by Yandex, published for
 scientific and research purposes under Apache 2.0.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The Yambda dataset is Yandex's, under
+Apache 2.0; none of it is in this repository except the aggregate figures in `docs/`
+and the anonymous ids of twelve listeners' test-day plays in `demo/data.js`.
